@@ -6,6 +6,7 @@ import { errorHandler } from './middleware/error.middleware';
 import { notFound } from './middleware/not-found.middleware';
 import { env } from './config/env';
 import authRoutes from './modules/auth/auth.routes';
+import orderRoutes from './modules/orders/order.routes';
 
 const app = express();
 
@@ -21,6 +22,7 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/orders', orderRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
