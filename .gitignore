@@ -26,3 +26,9 @@ Thumbs.db
 
 # Test coverage
 coverage/
+
+# Local workflow notes (not project deliverables)
+MANUAL_WORK.md
+
+# Empty-folder placeholders
+.gitkeep
