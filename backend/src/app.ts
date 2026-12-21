@@ -8,6 +8,7 @@ import { env } from './config/env';
 import authRoutes from './modules/auth/auth.routes';
 import orderRoutes from './modules/orders/order.routes';
 import paymentRoutes from './modules/payments/payment.routes';
+import riderRoutes from './modules/riders/rider.routes';
 
 const app = express();
 
@@ -25,6 +26,7 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/payments', paymentRoutes);
+app.use('/api/riders', riderRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
