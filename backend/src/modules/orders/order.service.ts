@@ -1,6 +1,7 @@
 import { Order, OrderItem, OrderStatus, PaymentStatus, Prisma, Role } from '@prisma/client';
 import { prisma } from '../../config/database';
 import { AppError } from '../../middleware/error.middleware';
+import { enqueueDispatch } from '../../queue/dispatch.queue';
 
 export interface CreateOrderInput {
   restaurantId: string;
@@ -166,7 +167,7 @@ export const getOrder = async (orderId: string, actor: Actor) => {
 };
 
 export const updateStatus = async (orderId: string, input: StatusInput, actor: Actor) => {
-  return prisma.$transaction(async (tx) => {
+  const updated = await prisma.$transaction(async (tx) => {
     const order = await tx.order.findUnique({ where: { id: orderId } });
     if (!order) throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found');
 
@@ -211,4 +212,7 @@ export const updateStatus = async (orderId: string, input: StatusInput, actor: A
 
     return toOrderJson(updated);
   });
+
+  if (updated.status === OrderStatus.READY) await enqueueDispatch(updated.id);
+  return updated;
 };
