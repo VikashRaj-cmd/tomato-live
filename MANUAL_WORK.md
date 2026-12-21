@@ -74,8 +74,61 @@ Reply **done** to commit Stage 2 docs and start Stage 3.
 
 ---
 
-## Stage 3 - Database Design
-> Instructions will be added when we reach this stage.
+## Stage 3 - Database Design & Configuration [CODE DONE]
+
+### 1. Start Docker services
+Open a **new** terminal (PowerShell may need restart after Docker install), then run in the project root:
+
+```bash
+docker -v
+docker compose version
+docker compose up -d
+```
+
+Expected: two containers start (`tomato-live-postgres`, `tomato-live-redis`).
+
+### 2. Verify containers are healthy
+```bash
+docker compose ps
+```
+
+Both `postgres` and `redis` must show `healthy` (wait 10-20 seconds if needed).
+
+### 3. Generate Prisma client
+Run in `C:\Users\HP\Downloads\Tomato Live\backend`:
+
+```bash
+npm install
+npx prisma generate
+```
+
+### 4. Apply migrations
+Still in `backend`:
+
+```bash
+npx prisma migrate dev
+```
+
+Two migrations are committed (`init` and `snake_case_tables`). On a fresh database they create the 11 snake_case tables: `users`, `restaurants`, `riders`, `orders`, `order_items`, `payments`, `payment_events`, `rider_offers`, `assignments`, `order_events`, `idempotency_keys`.
+
+### 5. Verify tables exist
+```bash
+docker compose exec postgres psql -U tomato -d tomato_live_db -c "\dt"
+```
+
+You should see the 11 tables listed.
+
+### 6. Optional visual check
+```bash
+npx prisma studio
+```
+
+Open `http://localhost:5555` and confirm the models appear. Press `Ctrl + C` to stop.
+
+### 7. Reply "done"
+Reply **done** and I will commit Stage 3, then start Stage 4 (Auth & Authorization).
+
+---
 
 ## Stage 4 - Auth & Authorization
 > Instructions will be added when we reach this stage.
