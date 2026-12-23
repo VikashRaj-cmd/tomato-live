@@ -1,4 +1,4 @@
-import { Order, OrderItem, OrderStatus, PaymentStatus, Prisma, Role } from '@prisma/client';
+import { OfferStatus, Order, OrderItem, OrderStatus, PaymentStatus, Prisma, Role } from '@prisma/client';
 import { prisma } from '../../config/database';
 import { AppError } from '../../middleware/error.middleware';
 import { enqueueDispatch } from '../../queue/dispatch.queue';
@@ -168,7 +168,10 @@ export const getOrder = async (orderId: string, actor: Actor) => {
 
 export const updateStatus = async (orderId: string, input: StatusInput, actor: Actor) => {
   const updated = await prisma.$transaction(async (tx) => {
-    const order = await tx.order.findUnique({ where: { id: orderId } });
+    const orderRows = await tx.$queryRaw<Array<Order>>(
+      Prisma.sql`SELECT * FROM "orders" WHERE id = ${orderId} FOR UPDATE`,
+    );
+    const order = orderRows[0];
     if (!order) throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found');
 
     await assertCanMutate(order, actor);
@@ -193,7 +196,7 @@ export const updateStatus = async (orderId: string, input: StatusInput, actor: A
       throw new AppError(409, 'PAYMENT_REQUIRED', 'Payment must succeed before acceptance');
     }
 
-    const updated = await tx.order.update({
+    const updatedOrder = await tx.order.update({
       where: { id: orderId },
       data: {
         status: input.status,
@@ -210,7 +213,30 @@ export const updateStatus = async (orderId: string, input: StatusInput, actor: A
       include: { items: true },
     });
 
-    return toOrderJson(updated);
+    if (
+      order.assignedRiderId &&
+      (input.status === OrderStatus.DELIVERED || input.status === OrderStatus.CANCELLED)
+    ) {
+      const riderRows = await tx.$queryRaw<Array<{ id: string; activeLoad: number }>>(
+        Prisma.sql`SELECT id, "activeLoad" FROM "riders" WHERE id = ${order.assignedRiderId} FOR UPDATE`,
+      );
+      const rider = riderRows[0];
+      if (rider && rider.activeLoad > 0) {
+        await tx.rider.update({
+          where: { id: order.assignedRiderId },
+          data: { activeLoad: { decrement: 1 } },
+        });
+      }
+    }
+
+    if (input.status === OrderStatus.CANCELLED) {
+      await tx.riderOffer.updateMany({
+        where: { orderId, status: OfferStatus.PENDING },
+        data: { status: OfferStatus.EXPIRED },
+      });
+    }
+
+    return toOrderJson(updatedOrder);
   });
 
   if (updated.status === OrderStatus.READY) await enqueueDispatch(updated.id);
