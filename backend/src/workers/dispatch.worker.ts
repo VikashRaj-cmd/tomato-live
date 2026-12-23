@@ -1,7 +1,7 @@
 import { Job, Worker } from 'bullmq';
-import { prisma } from '../config/database';
 import { bullConnection } from '../queue/connection';
 import { DISPATCH_JOB_NAME, DISPATCH_QUEUE_NAME } from '../queue/constants';
+import { dispatchOrder } from '../modules/dispatch/dispatch.service';
 
 interface DispatchJobData {
   orderId: string;
@@ -13,11 +13,10 @@ export const startDispatchWorker = (): Worker<DispatchJobData> => {
     async (job: Job<DispatchJobData>) => {
       if (job.name !== DISPATCH_JOB_NAME) return null;
 
-      const order = await prisma.order.findUnique({ where: { id: job.data.orderId } });
-      if (!order) throw new Error(`Order ${job.data.orderId} not found`);
-
-      console.log(`[dispatch-worker] received order=${order.id} status=${order.status}`);
-      return { orderId: order.id, status: order.status };
+      console.log(`[dispatch-worker] received order=${job.data.orderId}`);
+      const result = await dispatchOrder(job.data.orderId);
+      console.log(`[dispatch-worker] result ${JSON.stringify(result)}`);
+      return result;
     },
     { connection: bullConnection, concurrency: 5 },
   );

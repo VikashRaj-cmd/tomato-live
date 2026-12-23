@@ -1,13 +1,24 @@
 import { startDispatchWorker } from './workers/dispatch.worker';
+import { connectRedis, redis } from './config/redis';
+import { prisma } from './config/database';
 
-const worker = startDispatchWorker();
+const start = async () => {
+  await connectRedis();
+  const worker = startDispatchWorker();
+  console.log(`[dispatch-worker] ready on order-dispatch [${process.env.NODE_ENV || 'development'}]`);
 
-console.log(`[dispatch-worker] ready on order-dispatch [${process.env.NODE_ENV || 'development'}]`);
+  const shutdown = async () => {
+    await worker.close();
+    await redis.quit().catch(() => undefined);
+    await prisma.$disconnect().catch(() => undefined);
+    process.exit(0);
+  };
 
-const shutdown = async () => {
-  await worker.close();
-  process.exit(0);
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
 };
 
-process.on('SIGINT', shutdown);
-process.on('SIGTERM', shutdown);
+start().catch((error) => {
+  console.error('[dispatch-worker] failed to start:', error);
+  process.exit(1);
+});
