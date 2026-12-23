@@ -1,6 +1,7 @@
 import { prisma } from '../../config/database';
 import { redis } from '../../config/redis';
 import { AppError } from '../../middleware/error.middleware';
+import { publishRiderLocation } from '../tracking/tracking.service';
 
 const GEO_KEY = 'riders:locations';
 const HEARTBEAT_KEY = 'riders:heartbeat';
@@ -26,6 +27,7 @@ export const saveLocation = async (riderId: string, lat: number, lng: number) =>
 
   await redis.sendCommand(['GEOADD', GEO_KEY, lng.toString(), lat.toString(), riderId]);
   await redis.hSet(HEARTBEAT_KEY, riderId, Date.now().toString());
+  await publishRiderLocation(riderId, { lat, lng });
 
   return {
     rider_id: riderId,

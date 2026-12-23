@@ -2,6 +2,7 @@ import { OfferStatus, Order, OrderItem, OrderStatus, PaymentStatus, Prisma, Role
 import { prisma } from '../../config/database';
 import { AppError } from '../../middleware/error.middleware';
 import { enqueueDispatch } from '../../queue/dispatch.queue';
+import { publishOrderStatus } from '../tracking/tracking.service';
 
 export interface CreateOrderInput {
   restaurantId: string;
@@ -50,7 +51,7 @@ const toOrderJson = (order: Order & { items?: OrderItem[] }) => ({
   })),
 });
 
-const canView = async (order: Order, actor: Actor): Promise<boolean> => {
+export const canView = async (order: Order, actor: Actor): Promise<boolean> => {
   if (actor.role === Role.ADMIN) return true;
   if (actor.role === Role.CUSTOMER) return order.customerId === actor.userId;
 
@@ -240,5 +241,6 @@ export const updateStatus = async (orderId: string, input: StatusInput, actor: A
   });
 
   if (updated.status === OrderStatus.READY) await enqueueDispatch(updated.id);
+  await publishOrderStatus(updated.id, updated.status);
   return updated;
 };

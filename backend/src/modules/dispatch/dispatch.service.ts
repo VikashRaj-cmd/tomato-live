@@ -4,6 +4,7 @@ import { redis } from '../../config/redis';
 import { AppError } from '../../middleware/error.middleware';
 import { findNearbyRiders } from '../riders/rider.service';
 import { enqueueDispatch } from '../../queue/dispatch.queue';
+import { publishOrderStatus } from '../tracking/tracking.service';
 
 const OFFER_TTL_MS = 30_000;
 const SEARCH_RADIUS_KM = 5;
@@ -181,6 +182,8 @@ export const acceptOffer = async (riderId: string, offerId: string, actorUserId:
 
     return { assignment, order: updatedOrder };
   });
+
+  await publishOrderStatus(accepted.order.id, accepted.order.status);
 
   return {
     offerId,

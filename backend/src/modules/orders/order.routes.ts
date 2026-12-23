@@ -4,6 +4,7 @@ import { authenticate } from '../../middleware/auth.middleware';
 import { authorize } from '../../middleware/role.middleware';
 import { validateBody } from '../../middleware/validation.middleware';
 import { create, get, updateStatus } from './order.controller';
+import { track } from '../tracking/tracking.controller';
 
 const router = Router();
 
@@ -31,6 +32,7 @@ const statusSchema = z.object({
 
 router.post('/', authenticate, authorize('CUSTOMER'), validateBody(createOrderSchema), create);
 router.get('/:id', authenticate, get);
+router.get('/:id/track', authenticate, track);
 router.post('/:id/status', authenticate, validateBody(statusSchema), updateStatus);
 
 export default router;
