@@ -32,7 +32,7 @@ const post = async (path, body, token) => {
 const main = async () => {
   const { riderId, token, offerId, concurrency } = parseArgs();
   if (!riderId || !token || !offerId) {
-    console.error('Usage: node scripts/stage10-race-test.mjs --rider <id> --token <jwt> --offer <id> [--n 10]');
+    console.error('Usage: node scripts/race-test.mjs --rider <id> --token <jwt> --offer <id> [--n 10]');
     process.exit(1);
   }
 

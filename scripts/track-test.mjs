@@ -15,7 +15,7 @@ const parseArgs = () => {
 const main = async () => {
   const { orderId, customerToken, riderId, riderToken, seconds } = parseArgs();
   if (!orderId || !customerToken || !riderId || !riderToken) {
-    console.error('Usage: node scripts/stage11-track-test.mjs --order <id> --customer-token <jwt> --rider <id> --rider-token <jwt> [--seconds 15]');
+    console.error('Usage: node scripts/track-test.mjs --order <id> --customer-token <jwt> --rider <id> --rider-token <jwt> [--seconds 15]');
     process.exit(1);
   }
 
