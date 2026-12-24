@@ -7,7 +7,7 @@ Clients (Customer / Restaurant / Rider / Admin)
         │
         ▼
 Express.js API Gateway
-(JWT Auth · Validation · Rate Limiting · Error Handling)
+(JWT Auth · Validation · Consistent Error Envelope · OpenAPI /docs)
         │
    ┌────┴─────────────────────────────────┐
    │                                      │
@@ -67,13 +67,15 @@ PLACED → ACCEPTED → READY → PICKED_UP → DELIVERED
 - Unique constraint: one active assignment per order
 - Rider capacity checked and incremented atomically in same transaction
 - Redis lock as first-line guard before DB transaction
+- Prisma interactive transactions configured with 20s maxWait/timeout and pool limit 20 to avoid P2028 under concurrent load
+- Accepting an expired offer returns 409 `OFFER_EXPIRED`; the worker has already moved the order to the next eligible rider
 
 ## Location Writes Scale
 
 - Redis GEOADD on every ping (O(log N))
 - GEOSEARCH for nearest riders (O(N+log N))
 - PostgreSQL only updated on status changes, not every ping
-- Offline detection: filter `last_seen_at < NOW() - 60s`
+- Offline detection: Redis heartbeat (`riders:heartbeat`) entry older than 60s is treated as offline
 
 ## Payment Webhook
 

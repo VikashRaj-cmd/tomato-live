@@ -36,6 +36,14 @@ const ensureSubscriber = async (): Promise<void> => {
   });
 };
 
+export const closeTrackingSubscriber = async (): Promise<void> => {
+  if (!subscriber) return;
+  await subscriber.pUnsubscribe();
+  await subscriber.quit();
+  subscriber = null;
+  listeners.clear();
+};
+
 export const publishTrackingEvent = async (orderId: string, payload: TrackingEvent): Promise<void> => {
   await redisPublisher.publish(`${CHANNEL_PREFIX}${orderId}`, JSON.stringify(payload));
 };
