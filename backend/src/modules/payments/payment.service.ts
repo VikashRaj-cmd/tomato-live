@@ -1,5 +1,5 @@
 import { PaymentStatus, Prisma } from '@prisma/client';
-import { prisma } from '../../config/database';
+import { prisma, TX_OPTIONS } from '../../config/database';
 import { AppError } from '../../middleware/error.middleware';
 
 export interface WebhookEvent {
@@ -66,7 +66,7 @@ export const processWebhook = async (event: WebhookEvent) => {
         total: updated.total,
         payment_status: updated.paymentStatus,
       };
-    });
+    }, TX_OPTIONS);
   } catch (error) {
     if (isUniqueError(error)) {
       const raced = await prisma.paymentEvent.findUnique({ where: { id: event.id } });

@@ -10,6 +10,7 @@ import orderRoutes from './modules/orders/order.routes';
 import paymentRoutes from './modules/payments/payment.routes';
 import riderRoutes from './modules/riders/rider.routes';
 import supportRoutes from './modules/support/support.routes';
+import evalRoutes from './modules/eval/eval.routes';
 
 const app = express();
 
@@ -29,6 +30,7 @@ app.use('/api/orders', orderRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/riders', riderRoutes);
 app.use('/api/support', supportRoutes);
+if (env.ENABLE_EVAL_ENDPOINTS) app.use('/api/eval', evalRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

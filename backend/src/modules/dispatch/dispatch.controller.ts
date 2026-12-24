@@ -8,7 +8,11 @@ export const listOffers = async (req: Request, res: Response, next: NextFunction
       req.user!.userId,
       req.user!.role,
     );
-    res.json({ success: true, data });
+    res.json({
+      success: true,
+      data,
+      offers: data.map((offer) => ({ offer_id: offer.id, order_id: offer.orderId })),
+    });
   } catch (error) {
     next(error);
   }

@@ -1,5 +1,5 @@
 ﻿import { OfferStatus, OrderStatus, Prisma } from '@prisma/client';
-import { prisma } from '../../config/database';
+import { prisma, TX_OPTIONS } from '../../config/database';
 import { redis } from '../../config/redis';
 import { AppError } from '../../middleware/error.middleware';
 import { findNearbyRiders } from '../riders/rider.service';
@@ -181,7 +181,7 @@ export const acceptOffer = async (riderId: string, offerId: string, actorUserId:
     });
 
     return { assignment, order: updatedOrder };
-  });
+  }, TX_OPTIONS);
 
   await publishOrderStatus(accepted.order.id, accepted.order.status);
 

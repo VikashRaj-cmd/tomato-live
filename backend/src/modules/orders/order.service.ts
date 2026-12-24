@@ -1,5 +1,5 @@
 import { OfferStatus, Order, OrderItem, OrderStatus, PaymentStatus, Prisma, Role } from '@prisma/client';
-import { prisma } from '../../config/database';
+import { prisma, TX_OPTIONS } from '../../config/database';
 import { AppError } from '../../middleware/error.middleware';
 import { enqueueDispatch } from '../../queue/dispatch.queue';
 import { publishOrderStatus } from '../tracking/tracking.service';
@@ -144,7 +144,7 @@ export const createOrder = async (customerId: string, key: string, input: Create
       });
 
       return { order: toOrderJson(order), reused: false };
-    });
+    }, TX_OPTIONS);
   } catch (error) {
     if (isUniqueError(error)) {
       const raced = await prisma.idempotencyKey.findUnique({
@@ -238,7 +238,7 @@ export const updateStatus = async (orderId: string, input: StatusInput, actor: A
     }
 
     return toOrderJson(updatedOrder);
-  });
+  }, TX_OPTIONS);
 
   if (updated.status === OrderStatus.READY) await enqueueDispatch(updated.id);
   await publishOrderStatus(updated.id, updated.status);
