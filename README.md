@@ -71,6 +71,17 @@ See `backend/.env.example`. Never commit a real `.env`.
 - `ENABLE_EVAL_ENDPOINTS=true` (enables `POST /api/eval/actors` and `GET /api/eval/stats`)
 - `GEMINI_API_KEY` optional; without it (or on API failure) AI support uses a deterministic grounded fallback.
 
+## Deployment (Render Free Tier)
+
+`render.yaml` is a Render Blueprint that provisions one Free Web Service (`tomato-live`), one Free Postgres (`tomato-live-db`) and one Free Key Value / Redis (`tomato-live-redis`). The web container runs `prisma migrate deploy`, seeds demo logins, starts the API and starts the BullMQ dispatch worker in the same process (`RUN_DISPATCH_WORKER=true`), because Render has no free background worker. On startup, any `READY` orders left in PostgreSQL are re-enqueued so a Redis restart does not strand them.
+
+1. Push this repo to GitHub, then in Render Dashboard choose **New → Blueprint** and connect `VikashRaj-cmd/tomato-live`.
+2. Apply the Blueprint and wait for the build to finish.
+3. Verify `https://<your-service>.onrender.com/api/health` and `https://<your-service>.onrender.com/docs`.
+4. Add an external keepalive ping to `/api/health` every 10 minutes (e.g. UptimeRobot) so the Free Web Service does not spin down after 15 idle minutes (~1 min wake time otherwise).
+5. Free Postgres expires 30 days after creation: if created before ~2 Jan, upgrade only the database to a paid plan (Basic) or recreate it closer to 1 Jan so the live link stays up until 31 Jan. Free Key Value is in-memory and loses state on restart; rider heartbeats recover on the next GPS ping and `READY` orders are re-enqueued on boot.
+6. Optional: add `GEMINI_API_KEY` in the Render service environment for real Gemini tool calling (`GEMINI_MODEL=gemini-2.5-flash` is set by the Blueprint); without it the grounded fallback answers from real DB/Redis data.
+
 ## Test Logins
 Seeded by `npm run db:seed`:
 

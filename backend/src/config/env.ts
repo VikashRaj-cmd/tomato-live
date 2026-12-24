@@ -17,4 +17,5 @@ export const env = {
   WEBHOOK_SECRET: process.env.WEBHOOK_SECRET || 'whsec_aiopen_r2_test',
   GEMINI_API_KEY: process.env.GEMINI_API_KEY || '',
   ENABLE_EVAL_ENDPOINTS: process.env.ENABLE_EVAL_ENDPOINTS === 'true',
+  RUN_DISPATCH_WORKER: process.env.RUN_DISPATCH_WORKER === 'true',
 };

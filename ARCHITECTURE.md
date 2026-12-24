@@ -100,3 +100,10 @@ PLACED → ACCEPTED → READY → PICKED_UP → DELIVERED
 | SSE over WebSocket | Simpler for server-push only tracking |
 | BullMQ over raw Redis pub/sub | Retry, delay, and job lifecycle management |
 | Monolith over microservices | Single deployable, easier to reason about under time constraint |
+| Embedded worker on free tier | Render has no free background worker; `RUN_DISPATCH_WORKER=true` runs the BullMQ consumer inside the web process, with READY-order recovery on boot |
+
+## Deployment
+
+- `backend/Dockerfile` builds a multi-stage Node 20 image; `render.yaml` provisions a Free Web Service, Free Postgres and Free Key Value (Redis).
+- Container start runs `prisma migrate deploy`, `npm run db:seed`, then `npm start`; `server.ts` re-enqueues `READY` orders after startup so Redis restarts do not strand dispatches.
+- Keepalive ping to `/api/health` every 10 minutes avoids the 15-minute Free Web Service spin-down; upgrade Free Postgres before its 30-day expiry to keep the live link up until 31 Jan.

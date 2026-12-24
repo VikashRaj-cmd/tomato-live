@@ -16,15 +16,16 @@ import {
   TOOL_NAMES,
 } from './support.tools';
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 const GEMINI_TIMEOUT_MS = 8_000;
 const MAX_TOOL_ROUNDS = 4;
 
 interface GeminiPart {
   text?: string;
-  functionCall?: { name: string; args: Record<string, unknown> };
+  functionCall?: { name: string; args: Record<string, unknown>; thought_signature?: string };
   functionResponse?: { name: string; response: unknown };
+  thoughtSignature?: string;
 }
 
 interface GeminiContent {
@@ -36,8 +37,8 @@ const SYSTEM_INSTRUCTION =
   'You are Tomato Live support. Answer ONLY using data returned by the provided tools. ' +
   'Never invent an order status, rider location, ETA, or delay reason. ' +
   'If a tool does not return the requested information, say that the information is unavailable. ' +
-  'Before answering "where is my order", call get_order_details and (if a rider is assigned) get_rider_location. ' +
-  'Before answering "why is my order late", call calculate_order_delay and quote its classified reason and evidence.';
+  'Always call get_order_details first, then calculate_order_delay, and get_rider_location whenever a rider is assigned. ' +
+  'Quote the classified delay reason and evidence from calculate_order_delay in your answer.';
 
 const resolveOrderId = async (question: string, requestedId: string | undefined, actor: Actor) => {
   if (requestedId) {
@@ -131,7 +132,7 @@ const callGemini = async (
       }
 
       if (!response.ok) {
-        console.error('[support] Gemini request failed:', response.status);
+        console.error('[support] Gemini request failed:', response.status, (await response.text()).slice(0, 500));
         return null;
       }
 
@@ -150,7 +151,13 @@ const callGemini = async (
         return text ? { answer: text, toolsCalled } : null;
       }
 
-      contents.push({ role: 'model', parts: calls.map((p) => ({ functionCall: p.functionCall })) });
+      contents.push({
+        role: 'model',
+        parts: calls.map((p) => ({
+          functionCall: p.functionCall,
+          ...(p.thoughtSignature ? { thoughtSignature: p.thoughtSignature } : {}),
+        })),
+      });
 
       for (const call of calls) {
         const fn = call.functionCall!;
@@ -161,7 +168,7 @@ const callGemini = async (
         const result = await executeTool(fn.name, args, actor);
         toolsCalled.push({ name: fn.name, args });
         contents.push({
-          role: 'function',
+          role: 'user',
           parts: [{ functionResponse: { name: fn.name, response: result as object } }],
         });
       }
