@@ -33,6 +33,15 @@ app.use(express.json());
 app.get('/docs/openapi.json', (_req, res) => res.json(openApiSpec));
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
 
+app.get('/', (_req, res) => {
+  res.json({
+    success: true,
+    message: 'Tomato Live API',
+    docs: '/docs',
+    health: '/api/health',
+  });
+});
+
 app.get('/api/health', (req, res) => {
   res.json({ success: true, message: 'Tomato Live API is running', env: env.NODE_ENV });
 });

@@ -3,7 +3,10 @@
 A backend for high-volume food delivery dispatch: nearest-rider assignment, safe concurrency, live GPS tracking with ETA, signed payment webhooks and grounded AI support. A frontend is optional; the API is what is tested.
 
 ## Live URL
-> Pending deployment (will be added after going live).
+https://tomato-live-pd5x.onrender.com
+
+- Health: https://tomato-live-pd5x.onrender.com/api/health
+- Docs (Swagger): https://tomato-live-pd5x.onrender.com/docs
 
 ## GitHub Repository
 https://github.com/VikashRaj-cmd/tomato-live
